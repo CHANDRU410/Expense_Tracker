@@ -6,7 +6,7 @@ import tempfile
 
 assets = pathlib.Path("app/src/main/assets")
 scenario = """
-window.SpendSense={range:(from,to)=>window.selection=[from,to]};
+window.SpendSense={range:(from,to)=>window.selection=[from,to],logout:()=>window.loggedOut=true};
 const data={from:'2024-12-01',to:'2025-05-31',today:'2026-11-26',enabled:true,rows:[
  {id:1,date:'2025-05-31',credit:false,merchant:'SWIGGY',category:'Food and Dining',amount:25000},
  {id:2,date:'2024-12-01',credit:false,merchant:'METRO',category:'Transport',amount:8000},
@@ -27,6 +27,7 @@ try {
  el('dates').click();el('to').value='2025-06-01';el('apply').click();check(el('error').textContent.includes('six'),'oversized range');
  el('to').value=data.to;el('apply').click();check(window.selection.join('|')===data.from+'|'+data.to,'inclusive range');
  el('homeTab').click();render({...data,rows:[]});check(el('net').textContent==='₹0','empty state');
+ el('logout').click();check(window.loggedOut===true,'logout');
  document.body.dataset.qa='passed';
 } catch(e){document.body.dataset.qa=e.message;}
 """

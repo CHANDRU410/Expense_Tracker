@@ -25,6 +25,7 @@ public final class Dashboard extends Activity {
     private final ZoneId zone = ZoneId.systemDefault();
     private Period period = Period.current();
     private Period importRange;
+    private Account account;
     private Ledger ledger;
     private WebView web;
     private boolean ready, importing;
@@ -36,6 +37,8 @@ public final class Dashboard extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        account = new Account(this);
+        if (!account.loggedIn()) { openLogin(); return; }
         ledger = new Ledger(this);
         try {
             String start = getPreferences(0).getString("from","");
@@ -81,8 +84,14 @@ public final class Dashboard extends Activity {
         else registerReceiver(refresh,new IntentFilter(BankReceiver.CHANGED));
     }
     @Override protected void onStop() { unregisterReceiver(refresh); super.onStop(); }
-    @Override protected void onResume() { super.onResume(); reload(); }
-    @Override protected void onDestroy() { ready=false; worker.shutdown(); ledger.close(); web.destroy(); super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); if (account.loggedIn()) reload(); else openLogin(); }
+    @Override protected void onDestroy() {
+        ready=false; worker.shutdown();
+        if (ledger != null) ledger.close();
+        if (web != null) web.destroy();
+        super.onDestroy();
+    }
+    private void openLogin() { startActivity(new Intent(this,Login.class)); finish(); }
 
     private long midnight(LocalDate date) { return date.atStartOfDay(zone).toInstant().toEpochMilli(); }
     private boolean granted(String permission) { return checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED; }
@@ -134,6 +143,7 @@ public final class Dashboard extends Activity {
             try { startActivity(release); }
             catch (ActivityNotFoundException e) { toast("Open SpendSense Releases on GitHub to check for updates."); }
         }); }
+        @JavascriptInterface public void logout() { runOnUiThread(()->{ account.setLoggedIn(false); openLogin(); }); }
         @JavascriptInterface public void add() { runOnUiThread(()->edit(null)); }
         @JavascriptInterface public void editPayment(long id) { runOnUiThread(()->{
             for (Ledger.Payment p:payments) if(p.id==id) { edit(p); break; }
