@@ -180,3 +180,4 @@ el('activityTab').onclick=()=>showPage('activity');
 el('all').onclick=()=>{category='';type='all';el('search').value='';showPage('activity');};
 
 el('updates').onclick=()=>SpendSense.updates();
+el('logout').onclick=()=>SpendSense.logout();
